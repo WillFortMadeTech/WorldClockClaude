@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Clock</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #07080f;
+      color: #e8eaf6;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #c5cae9;
+    }
+
+    header p {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      color: #5c6bc0;
+      text-transform: uppercase;
+    }
+
+    #utc-bar {
+      font-size: 0.75rem;
+      color: #3949ab;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 16px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .card:hover {
+      background: rgba(92, 107, 192, 0.08);
+      border-color: rgba(92, 107, 192, 0.35);
+    }
+
+    .card .city {
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #5c6bc0;
+      font-weight: 600;
+    }
+
+    .card .time {
+      font-size: 1.55rem;
+      font-weight: 200;
+      letter-spacing: 0.04em;
+      color: #e8eaf6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card .date {
+      font-size: 0.75rem;
+      color: #3d4470;
+      letter-spacing: 0.05em;
+    }
+
+    .card .tz {
+      font-size: 0.65rem;
+      color: #2a3060;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .status {
+      margin-top: 40px;
+      font-size: 0.7rem;
+      color: #1a2040;
+      letter-spacing: 0.1em;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: #3949ab;
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>World Clock</h1>
+    <p>Live times across the globe</p>
+    <div id="utc-bar">—</div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <p class="status"><span class="dot"></span>Updating every second</p>
+
+  <script>
+    const API = "http://localhost:3000/times";
+
+    function parseTime(str) {
+      // str like "2 Apr 2026, 08:24:28 GMT-4"
+      const parts = str.split(", ");
+      return { date: parts[0], time: parts[1] };
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch(API);
+        const data = await res.json();
+
+        document.getElementById("utc-bar").textContent = data.utc;
+
+        const grid = document.getElementById("grid");
+
+        data.times.forEach(({ city, timezone, time }) => {
+          const id = "card-" + timezone.replace(/\//g, "-");
+          let card = document.getElementById(id);
+
+          const { date, time: t } = parseTime(time);
+
+          if (!card) {
+            card = document.createElement("div");
+            card.className = "card";
+            card.id = id;
+            card.innerHTML = `
+              <div class="city">${city}</div>
+              <div class="time"></div>
+              <div class="date"></div>
+              <div class="tz">${timezone}</div>
+            `;
+            grid.appendChild(card);
+          }
+
+          card.querySelector(".time").textContent = t;
+          card.querySelector(".date").textContent = date;
+        });
+      } catch (e) {
+        console.error("Failed to fetch times", e);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>
